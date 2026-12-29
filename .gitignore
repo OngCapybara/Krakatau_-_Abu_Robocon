@@ -1,0 +1,25 @@
+# ROS 2 colcon build artifacts
+build/
+install/
+log/
+
+# Python
+pycache/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+#Gazebo / ROS runtime
+*.bag
+*.db3
+.ros/
+.gazebo/
+
+#IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*~
+*.swp
