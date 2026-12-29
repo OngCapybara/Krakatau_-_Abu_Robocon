@@ -24,8 +24,9 @@ def generate_launch_description():
         arguments=[
             '-entity', 'br',
             '-file', br_sdf_path,
-            '-x', '-5.05', '-y', '-4.95', '-z', '0.02',
+            '-x', '-4.22', '-y', '-5.15', '-z', '0.20',
             '-Y', '1.5708',
+            
         ],
         output='screen',
     )
@@ -36,7 +37,7 @@ def generate_launch_description():
         arguments=[
             '-entity', 'tr',
             '-file', tr_sdf_path,
-            '-x', '-4.15', '-y', '-4.95', '-z', '0.02',
+            '-x', '-5.12', '-y', '-5.15', '-z', '0.20',
             '-Y', '1.5708',
         ],
         output='screen',

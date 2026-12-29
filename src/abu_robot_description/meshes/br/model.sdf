@@ -923,7 +923,7 @@
     </link>
 
     <!-- ==================== JOINTS ==================== -->
-    <joint name="ext_l0" type="prismatic">
+    <joint name="ext_l0" type="fixed">
       <parent>base</parent>
       <child>leg_l0</child>
       <axis>
@@ -954,7 +954,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_r0" type="prismatic">
+    <joint name="ext_r0" type="fixed">
       <parent>base</parent>
       <child>leg_r0</child>
       <axis>
@@ -985,7 +985,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_l1" type="prismatic">
+    <joint name="ext_l1" type="fixed">
       <parent>base</parent>
       <child>leg_l1</child>
       <axis>
@@ -1016,7 +1016,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_r1" type="prismatic">
+    <joint name="ext_r1" type="fixed">
       <parent>base</parent>
       <child>leg_r1</child>
       <axis>
@@ -1047,7 +1047,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_l2" type="prismatic">
+    <joint name="ext_l2" type="fixed">
       <parent>base</parent>
       <child>leg_l2</child>
       <axis>
@@ -1078,7 +1078,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_r2" type="prismatic">
+    <joint name="ext_r2" type="fixed">
       <parent>base</parent>
       <child>leg_r2</child>
       <axis>
@@ -1109,7 +1109,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_l3" type="prismatic">
+    <joint name="ext_l3" type="fixed">
       <parent>base</parent>
       <child>leg_l3</child>
       <axis>
@@ -1140,7 +1140,7 @@
       </axis>
     </joint>
 
-    <joint name="ext_r3" type="prismatic">
+    <joint name="ext_r3" type="fixed">
       <parent>base</parent>
       <child>leg_r3</child>
       <axis>
