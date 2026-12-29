@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BR — Web GCS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: #f5f5f5; color: #111; padding: 20px;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #fff; border: 1px solid #e0e0e0; border-radius: 10px;
+      padding: 14px 20px; margin-bottom: 16px;
+    }
+    .header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+    .status { font-size: 12px; color: #666; font-family: monospace; margin-top: 2px; }
+    .actions { display: flex; gap: 8px; }
+    button {
+      border: 1px solid #111; background: #fff; color: #111;
+      padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    button:hover { background: #111; color: #fff; }
+    button.primary { background: #111; color: #fff; }
+    button.primary:hover { background: #333; }
+    button.danger { border-color: #c62828; color: #c62828; }
+    button.danger:hover { background: #c62828; color: #fff; }
+    .grid {
+      display: grid; grid-template-columns: 440px 1fr; gap: 16px; align-items: start;
+    }
+    .card {
+      background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 16px;
+      min-width: 0; overflow: hidden;
+    }
+    .card h2 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px;
+      color: #666; margin-bottom: 12px; font-weight: 700;
+    }
+    .metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .metric {
+      border: 1px solid #eaeaea; border-radius: 8px; padding: 10px 8px; text-align: center;
+      background: #fafafa;
+    }
+    .metric .label { font-size: 10px; color: #777; font-weight: 600; }
+    .metric .val { font-size: 18px; font-weight: 700; font-family: monospace; margin-top: 2px; }
+    canvas {
+      width: 100%; height: 320px; border: 1px solid #eaeaea; border-radius: 8px;
+      background: #fafafa; display: block;
+    }
+    .sensor-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, auto);
+      gap: 6px; margin-top: 12px;
+    }
+    .sensor-center {
+      grid-column: 2 / 4; grid-row: 2 / 4;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px dashed #d0d0d0; border-radius: 6px; background: #fff;
+      font-family: monospace; font-size: 12px; font-weight: 700; color: #555;
+      letter-spacing: 0.5px;
+    }
+    .sensor-box {
+      border: 1px solid #eaeaea; border-radius: 6px; padding: 6px 8px;
+      font-family: monospace; font-size: 11px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: #fafafa; min-width: 0;
+    }
+    .sensor-box span {
+      color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .sensor-box strong { color: #111; margin-left: 6px; white-space: nowrap; }
+    .sensor-box.warn { border-color: #c62828; background: #ffebee; }
+    .sensor-box.warn span, .sensor-box.warn strong { color: #b71c1c; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #eee; padding: 8px 6px; text-align: left; }
+    th { font-size: 11px; color: #777; text-transform: uppercase; letter-spacing: 0.4px; }
+    input, select {
+      width: 100%; border: 1px solid #ddd; border-radius: 5px;
+      padding: 6px 7px; font-size: 13px; font-family: monospace; background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: #111; }
+    .quick-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .del-btn { padding: 5px 10px; border-color: #ddd; color: #777; }
+    .del-btn:hover { background: #111; border-color: #111; color: #fff; }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .crud-bar {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 12px;
+      padding-bottom: 12px; border-bottom: 1px solid #eee; flex-wrap: wrap;
+    }
+    .crud-bar select { width: 170px; }
+    .crud-bar input { width: 190px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>BR Ground Control Station</h1>
+      <div class="status" id="missionStatus">Status: IDLE (0/0)</div>
+    </div>
+    <div class="actions">
+      <button onclick="resetWorld()">Reset World</button>
+      <button onclick="releaseEstop()">Release</button>
+      <button class="danger" onclick="estop()">E-STOP</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Live Telemetry & Radar (LiDAR + 12 Range)</h2>
+      <div class="metrics">
+        <div class="metric"><div class="label">ODOM X (m)</div><div class="val" id="odomX">0.000</div></div>
+        <div class="metric"><div class="label">ODOM Y (m)</div><div class="val" id="odomY">0.000</div></div>
+        <div class="metric"><div class="label">COMPASS (deg)</div><div class="val" id="compass">0.0°</div></div>
+      </div>
+      <canvas id="radar" width="406" height="320"></canvas>
+      <div class="sensor-grid" id="sensorGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mission Builder</h2>
+      <div class="crud-bar">
+        <select id="missionSelect" onchange="selectMission(this.value)"></select>
+        <input id="missionName" placeholder="Nama misi baru / edit..." />
+        <button class="primary" onclick="saveMission()">Save</button>
+        <button class="danger" onclick="deleteMission()">Hapus</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama Step</th>
+              <th style="width:100px">Tipe</th>
+              <th style="width:74px">X</th>
+              <th style="width:74px">Y</th>
+              <th style="width:78px">Yaw°</th>
+              <th style="width:100px">Cmd</th>
+              <th style="width:42px"></th>
+            </tr>
+          </thead>
+          <tbody id="missionBody"></tbody>
+        </table>
+      </div>
+      <div class="quick-row">
+        <button onclick="addStep()">+ Tambah Step</button>
+        <button class="primary" onclick="runMission()">Run Mission</button>
+        <button onclick="quickAction('STAIRS', 'climb')">Test Climb</button>
+        <button onclick="quickAction('GRIPPER', 'open')">Open Gripper</button>
+        <button onclick="quickAction('GRIPPER', 'close')">Close Gripper</button>
+      </div>
+
+      <h2 style="margin-top:20px; padding-top:16px; border-top:1px solid #eee;">Parameter Jarak Tiap Sensor (meter)</h2>
+      <div id="sensorCfgGrid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;"></div>
+      <button class="primary" onclick="saveSensorCfg()">Save Parameter Sensor</button>
+    </div>
+  </div>
+
+  <script>
+    const SENSOR_LAYOUT = [
+      ["front_l",  0.42,  0.22,  0],
+      ["front_r",  0.42, -0.22,  0],
+      ["back_l",  -0.42,  0.22,  Math.PI],
+      ["back_r",  -0.42, -0.22,  Math.PI],
+      ["left_f",   0.22,  0.42,  Math.PI/2],
+      ["left_b",  -0.22,  0.42,  Math.PI/2],
+      ["right_f",  0.22, -0.42, -Math.PI/2],
+      ["right_b", -0.22, -0.42, -Math.PI/2],
+      ["corner_fl", 0.42,  0.42,  Math.PI/4],
+      ["corner_fr", 0.42, -0.42, -Math.PI/4],
+      ["corner_bl",-0.42,  0.42,  3*Math.PI/4],
+      ["corner_br",-0.42, -0.42, -3*Math.PI/4],
+    ];
+
+    let steps = [
+      { name: "Geser kanan", type: "DRIVE", x: 0.0, y: -1.0, yaw_deg: 0.0, cmd: "" },
+      { name: "Maju ke tangga", type: "DRIVE", x: 1.0, y: -1.0, yaw_deg: 0.0, cmd: "" },
+      { name: "Hadap tangga", type: "DRIVE", x: 1.0, y: -1.0, yaw_deg: -90.0, cmd: "" },
+    ];
+
+    let sensorCfg = {};
+    function fmtRange(v, name) {
+      if (v === null || v === undefined || !isFinite(v) || v > 2.0 || v < 0) {
+        return { text: "inf", val: null, warn: false };
+      }
+      const thr = (name && sensorCfg[name] !== undefined) ? parseFloat(sensorCfg[name]) : 0.25;
+      return { text: v.toFixed(2), val: v, warn: v <= thr };
+    }
+
+    function renderMission() {
+      const tbody = document.getElementById("missionBody");
+      tbody.innerHTML = "";
+      steps.forEach((s, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input value="${s.name}" onchange="steps[${i}].name=this.value"></td>
+          <td><select onchange="steps[${i}].type=this.value">
+            <option ${s.type==="DRIVE"?"selected":""}>DRIVE</option>
+            <option ${s.type==="STAIRS"?"selected":""}>STAIRS</option>
+            <option ${s.type==="GRIPPER"?"selected":""}>GRIPPER</option>
+          </select></td>
+          <td><input type="number" step="0.1" value="${s.x}" onchange="steps[${i}].x=parseFloat(this.value)||0"></td>
+          <td><input type="number" step="0.1" value="${s.y}" onchange="steps[${i}].y=parseFloat(this.value)||0"></td>
+          <td><input type="number" step="5" value="${s.yaw_deg}" onchange="steps[${i}].yaw_deg=parseFloat(this.value)||0"></td>
+          <td><input value="${s.cmd}" onchange="steps[${i}].cmd=this.value"></td>
+          <td><button class="del-btn" onclick="steps.splice(${i},1);renderMission()">×</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addStep() {
+      steps.push({ name: "Step baru", type: "DRIVE", x: 0, y: 0, yaw_deg: 0, cmd: "" });
+      renderMission();
+    }
+
+    async function runMission() {
+      await fetch("/api/mission/run", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ steps })
+      });
+    }
+
+    async function estop() {
+      await fetch("/api/estop", { method: "POST" });
+    }
+    async function releaseEstop() {
+      await fetch("/api/estop/release", { method: "POST" });
+    }
+    async function loadSensorCfg() {
+      const res = await fetch("/api/sensor_config");
+      sensorCfg = await res.json();
+      const g = document.getElementById("sensorCfgGrid");
+      g.innerHTML = SENSOR_LAYOUT.map(([name]) => `
+        <div style="border:1px solid #eee; border-radius:6px; padding:6px;">
+          <div style="font-size:10px; color:#666; font-family:monospace; margin-bottom:3px;">${name}</div>
+          <input id="cfg_${name}" type="number" step="0.01" min="0.02" max="2.0" value="${(sensorCfg[name] ?? 0.25).toFixed(2)}" />
+        </div>
+      `).join("");
+    }
+    async function saveSensorCfg() {
+      const payload = {};
+      SENSOR_LAYOUT.forEach(([name]) => {
+        payload[name] = parseFloat(document.getElementById("cfg_" + name).value) || 0.25;
+      });
+      await fetch("/api/sensor_config/save", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(payload)
+      });
+      await loadSensorCfg();
+    }
+
+    async function resetWorld() {
+      await fetch("/api/reset_world", { method: "POST" });
+    }
+
+    async function quickAction(type, cmd) {
+      await fetch("/api/action", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ type, cmd })
+      });
+    }
+
+    function drawRadar(state) {
+      const c = document.getElementById("radar");
+      const ctx = c.getContext("2d");
+      const cx = c.width / 2, cy = c.height / 2, scale = 55;
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      ctx.strokeStyle = "#e0e0e0";
+      ctx.lineWidth = 1;
+      [0.5, 1.0, 1.5, 2.0].forEach(r => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#90a4ae";
+      (state.scan || []).forEach(([x, y]) => {
+        const px = cx - y * scale;
+        const py = cy - x * scale;
+        ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+      });
+
+      SENSOR_LAYOUT.forEach(([name, sx, sy, ang]) => {
+        const f = fmtRange(state.ranges[name], name);
+        const dist = f.val === null ? 2.0 : Math.min(f.val, 2.0);
+        const x1 = cx - sy * scale, y1 = cy - sx * scale;
+        const ex = sx + dist * Math.cos(ang), ey = sy + dist * Math.sin(ang);
+        const x2 = cx - ey * scale, y2 = cy - ex * scale;
+        ctx.strokeStyle = f.warn ? "#c62828" : "#111";
+        ctx.lineWidth = f.warn ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 2;
+      const bw = 0.7 * scale, bh = 0.7 * scale;
+      ctx.fillRect(cx - bw/2, cy - bh/2, bw, bh);
+      ctx.strokeRect(cx - bw/2, cy - bh/2, bw, bh);
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BR ▲", cx, cy + 4);
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/api/state");
+        const st = await res.json();
+        document.getElementById("odomX").textContent = st.odom.x.toFixed(3);
+        document.getElementById("odomY").textContent = st.odom.y.toFixed(3);
+        document.getElementById("compass").textContent = st.compass_deg.toFixed(1) + "°";
+        document.getElementById("missionStatus").textContent =
+          `Status: ${st.mission_status} (${st.step_idx}/${st.step_total})`;
+
+        const sg = document.getElementById("sensorGrid");
+        const box = (name) => {
+          const f = fmtRange(st.ranges[name], name);
+          return `<div class="sensor-box ${f.warn ? "warn" : ""}"><span>${name}</span><strong>${f.text}</strong></div>`;
+        };
+        sg.innerHTML = [
+          box("corner_fl"), box("front_l"), box("front_r"), box("corner_fr"),
+          box("left_f"), `<div class="sensor-center">BR ▲</div>`, box("right_f"),
+          box("left_b"), box("right_b"),
+          box("corner_bl"), box("back_l"), box("back_r"), box("corner_br"),
+        ].join("");
+
+        drawRadar(st);
+      } catch (e) {}
+    }
+
+    let missionsMap = {};
+    let currentMission = "Default";
+
+    async function loadMissions(selectName) {
+      const res = await fetch("/api/missions");
+      missionsMap = await res.json();
+      const names = Object.keys(missionsMap);
+      if (selectName && missionsMap[selectName]) {
+        currentMission = selectName;
+      } else if (!missionsMap[currentMission] && names.length > 0) {
+        currentMission = names[0];
+      }
+      const sel = document.getElementById("missionSelect");
+      sel.innerHTML = names.map(n => `<option value="${n}" ${n===currentMission?"selected":""}>${n}</option>`).join("");
+      document.getElementById("missionName").value = currentMission;
+      steps = JSON.parse(JSON.stringify(missionsMap[currentMission] || []));
+      renderMission();
+    }
+
+    function selectMission(name) {
+      currentMission = name;
+      document.getElementById("missionName").value = name;
+      steps = JSON.parse(JSON.stringify(missionsMap[name] || []));
+      renderMission();
+    }
+
+    async function saveMission() {
+      const name = document.getElementById("missionName").value.trim();
+      if (!name) return;
+      await fetch("/api/missions/save", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ name, steps })
+      });
+      await loadMissions(name);
+    }
+
+    async function deleteMission() {
+      if (!currentMission) return;
+      if (!confirm(`Hapus misi "${currentMission}"?`)) return;
+      await fetch("/api/missions/delete", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ name: currentMission })
+      });
+      await loadMissions();
+    }
+
+    loadMissions();
+    loadSensorCfg();
+    setInterval(poll, 120);
+  </script>
+</body>
+</html>

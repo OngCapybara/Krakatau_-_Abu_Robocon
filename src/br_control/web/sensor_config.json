@@ -1,0 +1,14 @@
+{
+  "front_l": 0.25,
+  "front_r": 0.25,
+  "back_l": 0.25,
+  "back_r": 0.25,
+  "left_f": 0.25,
+  "left_b": 0.25,
+  "right_f": 0.25,
+  "right_b": 0.25,
+  "corner_fl": 0.25,
+  "corner_fr": 0.25,
+  "corner_bl": 0.25,
+  "corner_br": 0.25
+}
